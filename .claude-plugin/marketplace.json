@@ -1,0 +1,17 @@
+{
+  "name": "photo-date-fixer",
+  "owner": {
+    "name": "Lorch Labs LLC",
+    "url": "https://lorchlabs.com"
+  },
+  "metadata": {
+    "description": "Photo date fixer skill: restore Google Takeout photo dates, fix wrong photo dates, change or shift the date taken, organize photos by date into folders and find duplicates."
+  },
+  "plugins": [
+    {
+      "name": "photo-date-fixer",
+      "source": "./",
+      "description": "Fix photo and video dates with tested scripts: restore Google Takeout dates from the JSON files, fix WhatsApp and phone photo dates, shift or set the date taken, organize photos by date taken into folders, rename by date and find duplicates. Previews first, never deletes, every change can be undone."
+    }
+  ]
+}

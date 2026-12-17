@@ -1,0 +1,33 @@
+{
+  "name": "photo-date-fixer",
+  "version": "1.0.0",
+  "description": "Photo date fixer and organizer: restore Google Takeout photo dates from the JSON files, fix wrong dates on WhatsApp and phone photos, change or shift the date taken in batch, organize photos by date taken into folders, rename by date and find duplicate photos. Reads EXIF from JPEG, HEIC, PNG, RAW and MP4/MOV. Previews first, never deletes, every change can be undone.",
+  "author": {
+    "name": "Lorch Labs LLC",
+    "url": "https://lorchlabs.com"
+  },
+  "homepage": "https://github.com/LorchZachery/photo-date-fixer",
+  "repository": "https://github.com/LorchZachery/photo-date-fixer",
+  "license": "MIT",
+  "keywords": [
+    "photo date fixer",
+    "google takeout photos metadata fixer",
+    "google takeout json photos",
+    "supplemental-metadata.json",
+    "google photos to icloud",
+    "photos wrong date",
+    "whatsapp photos wrong date",
+    "change date taken on photos",
+    "exif date changer",
+    "shift photo time zone",
+    "organize photos by date taken",
+    "rename photos by date taken",
+    "find duplicate photos",
+    "heic exif date",
+    "photo metadata",
+    "google takeout photos date",
+    "organize photos by date taken into folders",
+    "sort photos by date taken",
+    "edit photo date and time"
+  ]
+}

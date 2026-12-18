@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python 3.9+ standard library only. Works offline on macOS, Windows and Linux. Time zone names on Windows need the tzdata package; a fixed offset like +02:00 always works.
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Photo Date Fixer

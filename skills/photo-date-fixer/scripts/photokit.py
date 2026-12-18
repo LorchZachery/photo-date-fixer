@@ -173,7 +173,7 @@ class Zone:
             self.tz = ZoneInfo(spec)
         except Exception:
             raise Fail(f"Unknown time zone {spec!r}. Use a name like America/Denver or Europe/Paris, "
-                       f"or a fixed offset like +02:00. (On Windows, names need `pip install tzdata`; "
+                       f"or a fixed offset like +02:00. (On Windows, names need the tzdata package from PyPI; "
                        f"a fixed offset always works.)")
         self.label = spec
 

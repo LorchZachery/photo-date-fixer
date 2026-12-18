@@ -8,6 +8,14 @@ Works with **Claude Code, Claude.ai, ChatGPT, OpenAI Codex, Cursor, GitHub Copil
 
 Guide and FAQ: [lorchlabs.com/skills/photo-date-fixer](https://lorchlabs.com/skills/photo-date-fixer)
 
+**Quick install** for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents:
+
+```bash
+npx skills add LorchZachery/photo-date-fixer
+```
+
+The Claude Code plugin, Claude.ai and ChatGPT steps are under [Install](#install).
+
 ## Questions it answers
 
 ### How do I fix Google Takeout photo dates? What are the JSON files?
@@ -55,20 +63,20 @@ Undo journal: Takeout/.photo-date-fixer/undo-fix_dates-20261217-205943.jsonl (8 
 
 ## Install
 
-### Claude Code
-
-```text
-/plugin marketplace add LorchZachery/photo-date-fixer
-/plugin install photo-date-fixer@photo-date-fixer
-```
-
-### Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
+### Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
 
 ```bash
 npx skills add LorchZachery/photo-date-fixer
 ```
 
 This uses the open-source [`skills`](https://github.com/vercel-labs/skills) installer (needs Node.js) and asks which agents to install for.
+
+### Claude Code plugin
+
+```text
+/plugin marketplace add LorchZachery/photo-date-fixer
+/plugin install photo-date-fixer@photo-date-fixer
+```
 
 ### Claude.ai and the Claude desktop app
 

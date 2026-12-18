@@ -22,7 +22,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 PHOTO_EXT = {".jpg", ".jpeg", ".jpe", ".jfif", ".heic", ".heif", ".hif", ".avif", ".png", ".webp", ".gif",
              ".tif", ".tiff", ".dng", ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".orf", ".rw2",
@@ -173,7 +173,7 @@ class Zone:
             self.tz = ZoneInfo(spec)
         except Exception:
             raise Fail(f"Unknown time zone {spec!r}. Use a name like America/Denver or Europe/Paris, "
-                       f"or a fixed offset like +02:00. (On Windows, names need `pip install tzdata`; "
+                       f"or a fixed offset like +02:00. (On Windows, names need the tzdata package from PyPI; "
                        f"a fixed offset always works.)")
         self.label = spec
 

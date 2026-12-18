@@ -1,6 +1,6 @@
 {
   "name": "photo-date-fixer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Photo date fixer and organizer: restore Google Takeout photo dates from the JSON files, fix wrong dates on WhatsApp and phone photos, change or shift the date taken in batch, organize photos by date taken into folders, rename by date and find duplicate photos. Reads EXIF from JPEG, HEIC, PNG, RAW and MP4/MOV. Previews first, never deletes, every change can be undone.",
   "author": {
     "name": "Lorch Labs LLC",

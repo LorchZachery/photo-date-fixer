@@ -2,7 +2,21 @@
 
 Google Photos exports through Google Takeout (takeout.google.com). The photos come out with a separate JSON file next to each one, and many photos lose their date inside the file: Google keeps the date taken in the JSON. Apple Photos, iCloud, Finder, Windows Explorer and most photo apps never read those JSON files, so after an import everything looks like it was taken on the day of the download.
 
-## Before running anything
+## Still in zips: takeout.py
+
+```bash
+python3 scripts/takeout.py ~/Downloads/takeout-20260101T120000Z-001.zip --tz America/Denver                                  # preview
+python3 scripts/takeout.py ~/Downloads/takeout-20260101T120000Z-001.zip --tz America/Denver --to ~/Pictures/Google --apply
+```
+
+- One zip is enough: the other parts with the same `takeout-DATE` name in that folder are read too. A folder works as well (its newest export). Parts in different folders: list them all.
+- It needs free space for the photos once, not twice, because nothing is unpacked. It checks this first.
+- **Missing or damaged part**: the report names it. Photos whose JSON is in that part go to `Unknown date/`. Download the part again into the same folder and run the same command: it moves those photos to the right month, dates them, and adds what's new. The same goes for a run that was stopped.
+- Photos in the Google Photos trash are left out (`--include-trash` to keep them), and so are files from other Google products in the same export.
+- Undo: the journal in `DEST/.photo-date-fixer/`. It needs the zips to still be where they were, so no copy is deleted without its original.
+- `.tgz` exports are not read directly: unpack them all into one folder and follow the steps below.
+
+## Already unzipped
 
 1. **Extract every zip into the same folder.** A large export is split into several `takeout-...-001.zip`, `-002.zip` files, and a photo and its JSON can land in different zips. Extracting them all into one `Takeout/` folder merges the matching paths back together. `scan.py` lists files in Takeout folders that have no JSON; that is the usual cause.
 2. Leave the folder structure as it is: `Takeout/Google Photos/Photos from 2019/`, album folders, and the JSON files beside their photos.

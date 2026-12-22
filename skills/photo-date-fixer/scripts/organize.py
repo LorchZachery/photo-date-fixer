@@ -31,8 +31,13 @@ LIVE_PHOTO_EXT = {".heic", ".heif", ".jpg", ".jpeg"}
 LIVE_VIDEO_EXT = {".mov", ".mp4"}
 
 
+RESERVED = re.compile(r"(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)", re.I)
+
+
 def safe(s):
     s = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", s).strip().strip(".")
+    if RESERVED.match(s):  # Windows can't open files with these names
+        s = "_" + s
     return s or "_"
 
 

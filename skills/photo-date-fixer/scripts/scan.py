@@ -10,6 +10,7 @@ Examples:
   python3 scripts/scan.py ~/Downloads/Takeout
   python3 scripts/scan.py ~/Pictures/Phone --tz America/Denver
   python3 scripts/scan.py photo.jpg video.mp4 --files
+  python3 scripts/scan.py ~/Downloads/takeout-20260101T120000Z-001.zip   # zips go to takeout.py's preview
 """
 import argparse
 import collections
@@ -148,8 +149,8 @@ def report(files, s, paths, zone, limit):
     if s["takeout_unmatched"]:
         issues.append(f"**{plural(len(s['takeout_unmatched']), 'file', 'files')} in Takeout folders have no date inside and no "
                       f"matching JSON.** If the export "
-                      f"came as several zip files, extract them all into the same folder: a photo and its JSON can "
-                      f"land in different zips.")
+                      f"came as several zip files, a photo and its JSON can land in different zips: extract them all into "
+                      f"the same folder, or run takeout.py on the zips instead, which matches them across zips.")
     if s["mtime_off"]:
         issues.append(f"{plural(len(s['mtime_off']), 'file has', 'files have')} a modified time more than a day away from their date taken, "
                       f"so folders sorted by date look wrong.")
@@ -237,6 +238,17 @@ def file_table(files, paths):
     return "\n".join(rows)
 
 
+def is_zips(paths):
+    """Only zips, or one folder that holds Takeout zips and nothing unzipped yet?"""
+    paths = [os.path.expanduser(p) for p in paths]
+    if all(p.lower().endswith(".zip") and os.path.isfile(p) for p in paths):
+        return True
+    if len(paths) == 1 and os.path.isdir(paths[0]):
+        zips = any(n.lower().startswith("takeout-") and n.lower().endswith(".zip") for n in os.listdir(paths[0]))
+        return zips and next(pk.walk_media(paths), None) is None
+    return False
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n", 1)[1])
@@ -251,6 +263,10 @@ def main(argv):
     if not a.paths:
         import find_files
         return find_files.main(["--json"] if a.json else [])
+    if is_zips(a.paths):
+        import takeout as tk
+        return tk.main(a.paths + (["--tz", a.tz] if a.tz else []) + (["--json"] if a.json else [])
+                       + ["--limit", str(a.limit)])
     zone = pk.Zone(a.tz)
     files, takeout = analyze(a.paths, zone, a.use_mtime)
     takeout_dirs = {d for d, e in takeout._dirs.items() if e}

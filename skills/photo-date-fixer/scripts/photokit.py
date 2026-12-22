@@ -22,7 +22,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 PHOTO_EXT = {".jpg", ".jpeg", ".jpe", ".jfif", ".heic", ".heif", ".hif", ".avif", ".png", ".webp", ".gif",
              ".tif", ".tiff", ".dng", ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".orf", ".rw2",
@@ -70,6 +70,9 @@ def walk_media(paths, include_hidden=False):
     for p in paths:
         p = os.path.expanduser(p)
         if os.path.isfile(p):
+            if p.lower().endswith(".zip"):
+                raise Fail(f"{p} is a zip. takeout.py reads photos straight from zips: "
+                           f'python3 scripts/takeout.py "{p}"')
             if media_kind(p) and key(p) not in seen:
                 seen.add(key(p))
                 yield p
@@ -624,35 +627,43 @@ def _read_quicktime(f, size, meta):
 
 def read_meta(path):
     """Read everything this toolkit knows about one file's dates. Never raises for bad files."""
-    meta = {"path": path, "kind": media_kind(path), "ext": os.path.splitext(path)[1].lower(), "errors": []}
     try:
         st = os.stat(path)
-        meta["size"] = st.st_size
-        meta["mtime"] = st.st_mtime
         with open(path, "rb") as f:
-            head = f.read(32)
-            meta["format"] = sniff(head, meta["ext"])
-            fmt = meta["format"]
-            if fmt == "jpeg":
-                _read_jpeg_exif(f, meta)
-            elif fmt == "heif":
-                _read_heif_exif(f, st.st_size, meta)
-            elif fmt == "png":
-                _read_png_exif(f, st.st_size, meta)
-            elif fmt == "webp":
-                _read_webp_exif(f, st.st_size, meta)
-            elif fmt == "tiff":
-                f.seek(0)
-                data = f.read(min(st.st_size, 8 << 20))
-                meta["exif_container"] = "tiff"
-                parse_tiff(data, 0, meta)
-            elif fmt == "raf":
-                f.seek(84)
-                jpg_off = struct.unpack(">I", f.read(4))[0]
-                _read_jpeg_exif(f, meta, base=jpg_off, limit=1 << 20)
-                meta["exif_container"] = "raf" if meta.get("has_exif") else None
-            elif fmt == "quicktime":
-                _read_quicktime(f, st.st_size, meta)
+            return read_meta_from(f, path, st.st_size, st.st_mtime)
+    except OSError as ex:
+        return {"path": path, "kind": media_kind(path), "ext": os.path.splitext(path)[1].lower(),
+                "errors": [f"could not read metadata ({type(ex).__name__}: {ex})"]}
+
+
+def read_meta_from(f, path, size, mtime):
+    """read_meta for an open binary file (a member of a zip, for example). path is only used for its name."""
+    meta = {"path": path, "kind": media_kind(path), "ext": os.path.splitext(path)[1].lower(), "errors": [],
+            "size": size, "mtime": mtime}
+    try:
+        head = f.read(32)
+        meta["format"] = sniff(head, meta["ext"])
+        fmt = meta["format"]
+        if fmt == "jpeg":
+            _read_jpeg_exif(f, meta)
+        elif fmt == "heif":
+            _read_heif_exif(f, size, meta)
+        elif fmt == "png":
+            _read_png_exif(f, size, meta)
+        elif fmt == "webp":
+            _read_webp_exif(f, size, meta)
+        elif fmt == "tiff":
+            f.seek(0)
+            data = f.read(min(size, 8 << 20))
+            meta["exif_container"] = "tiff"
+            parse_tiff(data, 0, meta)
+        elif fmt == "raf":
+            f.seek(84)
+            jpg_off = struct.unpack(">I", f.read(4))[0]
+            _read_jpeg_exif(f, meta, base=jpg_off, limit=1 << 20)
+            meta["exif_container"] = "raf" if meta.get("has_exif") else None
+        elif fmt == "quicktime":
+            _read_quicktime(f, size, meta)
     except Exception as ex:  # damaged or truncated file: report, keep going
         meta["errors"].append(f"could not read metadata ({type(ex).__name__}: {ex})")
     return meta
@@ -753,15 +764,23 @@ class TakeoutIndex:
     def __init__(self):
         self._dirs = {}
 
+    @staticmethod
+    def _names(d):
+        try:
+            return os.listdir(d)
+        except OSError:
+            return []
+
+    @staticmethod
+    def _load(path):
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+
     def _load_dir(self, d):
         if d in self._dirs:
             return self._dirs[d]
         entries = []
-        try:
-            names = os.listdir(d)
-        except OSError:
-            names = []
-        for name in names:
+        for name in self._names(d):
             if not name.lower().endswith(".json") or name.startswith("."):
                 continue
             m = _JSON_DUP.match(name)
@@ -775,12 +794,10 @@ class TakeoutIndex:
         self._dirs[d] = entries
         return entries
 
-    @staticmethod
-    def _data(entry):
+    def _data(self, entry):
         if entry["data"] is None:
             try:
-                with open(entry["path"], encoding="utf-8") as fh:
-                    entry["data"] = json.load(fh)
+                entry["data"] = self._load(entry["path"])
             except Exception:
                 entry["data"] = {}
         return entry["data"]
@@ -981,6 +998,12 @@ class Journal:
     def close(self):
         self.add({"op": "end", "time": _dt.datetime.now().isoformat(timespec="seconds")}, count=False)
         self._fh.close()
+
+
+def journal_time(path):
+    """Sort key for journals, oldest first, also for several runs within one second (-2, -3...)."""
+    stamp = os.path.basename(path).split(".jsonl")[0].split("-", 2)[-1].split("-")
+    return stamp[:2], int(stamp[2]) if len(stamp) > 2 and stamp[2].isdigit() else 1
 
 
 def undo_command(journal_path):

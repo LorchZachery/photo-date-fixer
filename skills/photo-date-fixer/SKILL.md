@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python 3.9+ standard library only. Works offline on macOS, Windows and Linux. Time zone names on Windows need the tzdata package; a fixed offset like +02:00 always works.
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # Photo Date Fixer
@@ -24,7 +24,9 @@ Fix the "date taken" of photos and videos, sort them into dated folders and find
 
 ## Running the scripts
 
-Scripts live in `scripts/` next to this file and need only Python 3.9+. Paths here are relative to this skill's folder: run from there or use full paths, for example `python3 scripts/scan.py ~/Downloads/Takeout`. Every script has `--help`, prints markdown by default and JSON with `--json`. Exit codes: 0 done, 1 bad input (the message says why), 2 bad arguments.
+Scripts live in `scripts/` next to this file and need only Python 3.9+. Paths here are relative to this skill's folder: run from there or use full paths, for example `python3 scripts/scan.py ~/Downloads/Takeout`. Every script has `--help`, prints markdown by default and JSON with `--json`. Exit codes: 0 done, 1 bad input (the message says why), 2 bad arguments. On Windows, use `py` (or `python`) if `python3` isn't found.
+
+**The user didn't say where the file is?** Don't ask for a path. Run `scan.py` with no file (or `find_files.py`, with a folder to look in another place): it lists the likely files in Downloads, Desktop and Documents, newest first, with the next command. Name the one you are about to use, so the user can say if it's the wrong one. It reads only file names and the names inside zips.
 
 Folders are searched recursively. Hidden folders and the `.photo-date-fixer` journal folder are skipped.
 

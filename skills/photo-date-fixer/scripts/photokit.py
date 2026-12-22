@@ -22,7 +22,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 
 PHOTO_EXT = {".jpg", ".jpeg", ".jpe", ".jfif", ".heic", ".heif", ".hif", ".avif", ".png", ".webp", ".gif",
              ".tif", ".tiff", ".dng", ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".orf", ".rw2",
@@ -697,6 +697,8 @@ _FN_PATTERNS = [
     re.compile(r"(?<!\d)((?:19|20)\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])"
                r"(?:[ _T\-]+(?:at[ _])?([01]\d|2[0-3])[-_.:h]?([0-5]\d)[-_.:m]?([0-5]\d)?(?:\d{1,3})?)?(?!\d)"),
 ]
+# Mac screenshots: "Screenshot 2024-05-06 at 7.08.09 PM.png" (the space before PM is often a narrow no-break space)
+_FN_AMPM = re.compile(r"((?:19|20)\d{2})-(\d{2})-(\d{2}) at (\d{1,2})[.:](\d{2})[.:](\d{2})\s*([AP])M", re.I)
 _WHATSAPP = re.compile(r"(?:IMG|VID|AUD|PTT|STK|DOC)-((?:19|20)\d{2})(\d{2})(\d{2})-WA\d+", re.I)
 
 
@@ -707,6 +709,13 @@ def date_from_filename(name):
     if m:
         try:
             return _dt.datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))), False
+        except ValueError:
+            return None, False
+    m = _FN_AMPM.search(base)
+    if m and 1 <= int(m.group(4)) <= 12:
+        try:
+            return _dt.datetime(*(int(x) for x in m.groups()[:3]), int(m.group(4)) % 12 + (12 if m.group(7) in "pP" else 0),
+                                int(m.group(5)), int(m.group(6))), True
         except ValueError:
             return None, False
     for pat in _FN_PATTERNS:
@@ -845,7 +854,7 @@ def takeout_times(data):
         v = data.get(key)
         if isinstance(v, dict) and str(v.get("timestamp", "")).lstrip("-").isdigit():
             ts = int(v["timestamp"])
-            if ts > 0:
+            if ts != 0:  # 0 means "unknown"; negative is a real date before 1970 (scanned prints)
                 taken = UNIX_EPOCH + _dt.timedelta(seconds=ts)
                 if key == "photoTakenTime":
                     break

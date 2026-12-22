@@ -240,7 +240,7 @@ def file_table(files, paths):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n", 1)[1])
-    ap.add_argument("paths", nargs="+", help="photo/video files or folders (searched recursively)")
+    ap.add_argument("paths", nargs="*", help="photo/video files or folders (searched recursively)")
     ap.add_argument("--tz", help="time zone for UTC times (Takeout JSON, Android videos): Area/City or +HH:MM. "
                                  "Default: this computer's zone")
     ap.add_argument("--use-mtime", action="store_true", help="also consider the file's modified time as a last resort")
@@ -248,6 +248,9 @@ def main(argv):
     ap.add_argument("--limit", type=int, default=20, help="examples to list per issue (default 20)")
     ap.add_argument("--json", action="store_true", help="print JSON instead of markdown")
     a = ap.parse_args(argv)
+    if not a.paths:
+        import find_files
+        return find_files.main(["--json"] if a.json else [])
     zone = pk.Zone(a.tz)
     files, takeout = analyze(a.paths, zone, a.use_mtime)
     takeout_dirs = {d for d, e in takeout._dirs.items() if e}
@@ -270,4 +273,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     pk.run(main)

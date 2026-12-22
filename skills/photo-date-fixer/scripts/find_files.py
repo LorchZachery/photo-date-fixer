@@ -25,7 +25,7 @@ NAMES = re.compile('^takeout-.*\\.zip$', re.I)
 MAYBE = None
 INSIDE = re.compile('\\.(jpe?g|heic|png|mp4|mov)$', re.I)
 FOLDERS = re.compile('takeout|photo|picture|dcim|camera|iphone|images|google', re.I)
-ZIP_OK = False
+ZIP_OK = True
 DIR_FILES = False
 MAGIC = None
 # ---

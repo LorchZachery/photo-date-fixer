@@ -1,11 +1,11 @@
 ---
 name: photo-date-fixer
-description: Photo date fixer and photo organizer that reads and fixes the date taken of photos and videos with tested scripts. Use when photos show the wrong date or sort in the wrong order, for a Google Takeout photos metadata fixer (restore Google Takeout photos dates from the JSON files, supplemental-metadata.json), when moving from Google Photos to iCloud, a Mac or a hard drive, when WhatsApp, Signal or Messenger photos have the wrong date, to edit photo date and time or change the date taken on photos in batch, shift dates because the camera clock or time zone was wrong, set a date on scanned prints, organize photos by date taken into folders by year and month, sort photos by date taken on iPhone, Mac, Windows or Android, rename photos by date taken, find duplicate photos and videos, or see which files have no date. Reads EXIF from JPEG, HEIC, PNG, WebP, TIFF and RAW, MP4 and MOV headers, Takeout JSON and file names. Previews first, never re-encodes, never deletes, and every change can be undone.
+description: Photo date fixer and photo organizer that reads and fixes the date taken of photos and videos with tested scripts. Use when photos show the wrong date or sort in the wrong order, for a Google Takeout photos metadata fixer (restore Google Takeout photos dates from the zip and JSON files, supplemental-metadata.json), when moving from Google Photos to iCloud, a Mac or a hard drive, when WhatsApp, Signal or Messenger photos have the wrong date, to edit photo date and time or change the date taken on photos in batch, shift dates because the camera clock or time zone was wrong, set a date on scanned prints, organize photos by date taken into folders by year and month, sort photos by date taken on iPhone, Mac, Windows or Android, rename photos by date taken, find duplicate photos and videos, or see which files have no date. Reads EXIF from JPEG, HEIC, PNG, WebP, TIFF and RAW, MP4 and MOV headers, Takeout JSON and file names. Previews first, never re-encodes, never deletes, and every change can be undone.
 license: MIT
 compatibility: Python 3.9+ standard library only. Works offline on macOS, Windows and Linux. Time zone names on Windows need the tzdata package; a fixed offset like +02:00 always works.
 metadata:
   author: Lorch Labs LLC
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Photo Date Fixer
@@ -16,7 +16,7 @@ Fix the "date taken" of photos and videos, sort them into dated folders and find
 
 - **Scan first.** Run `scan.py` on the folder before changing anything and tell the user what it found, in plain words.
 - **Preview, then apply.** Every script that changes files only previews unless given `--apply`. Show the preview, and get a yes before running with `--apply` on more than a handful of files. If the user already said to go ahead and apply, that is the yes.
-- **Nothing is deleted.** `organize.py` copies by default (`--move` only if the user asks), `dupes.py` moves extra copies into a folder the user reviews. Never delete photos yourself, and never suggest deleting originals before the user has checked the new copies.
+- **Nothing is deleted.** `takeout.py` only reads the zips. `organize.py` copies by default (`--move` only if the user asks), `dupes.py` moves extra copies into a folder the user reviews. Never delete photos yourself, and never suggest deleting originals before the user has checked the new copies.
 - **Undo exists.** Every `--apply` run writes an undo journal and prints its path; give that path to the user. `undo.py JOURNAL --apply` reverses it byte for byte.
 - **Time zones matter.** Takeout JSON and Android videos store UTC; EXIF stores local time. Ask where the photos were taken when it changes the result (a trip abroad, a move), and pass `--tz Area/City`. Without `--tz` the computer's zone is used, and the report says so. `scan.py` lists files that look like they were taken in another zone (GPS far away, or a file name time a whole number of hours off): run `fix_dates.py` on just those files with that place's `--tz` first, then on the whole folder for the rest.
 - **Report every number** the script printed: files changed, left alone, failed, and files that could only get a file time. Don't summarize a warning away.
@@ -37,7 +37,8 @@ No code execution available? Explain what the scripts would do and point the use
 | The user says | Run |
 |---|---|
 | "What's wrong with my photo dates?", "which photos have no date?" | `scan.py FOLDER` (add `--files` to list every file) |
-| "Fix my Google Takeout photos", "dates are wrong after leaving Google Photos" | `fix_dates.py TAKEOUT --file-times` then add `--apply` (see `references/google-takeout.md`) |
+| "Fix my Google Takeout photos", and the export is still in zips (`takeout-...-001.zip`) | `takeout.py ZIP --to DEST` then `--apply`: no unzipping, all parts at once, dated folders out |
+| "Fix my Google Takeout photos", already unzipped; "dates are wrong after leaving Google Photos" | `fix_dates.py TAKEOUT --file-times` then add `--apply` (see `references/google-takeout.md`) |
 | "WhatsApp / Signal photos have the wrong date" | `fix_dates.py FOLDER --from filename` then `--apply` |
 | "My camera clock was 1 hour off", "camera still on home time" | `fix_dates.py FOLDER --shift +1h` (or `-7h`, `+1d`) then `--apply` |
 | "These scans are from Christmas 1987" | `fix_dates.py FOLDER --set "1987-12-25 12:00"` then `--apply` (with no time given, use 12:00: noon keeps the day right in any zone) |
@@ -49,6 +50,8 @@ No code execution available? Explain what the scripts would do and point the use
 | "Undo that" | `undo.py FOLDER` lists the journals in that folder and every subfolder, newest last; `undo.py JOURNAL --apply` for each, newest first |
 
 ## Workflow
+
+**Google Takeout zips?** Don't unzip them. `takeout.py` does the whole job in one command: pass one zip and it finds the other parts, matches photos to their JSON across parts, writes the dates into new copies in `--to`, keeps one copy of photos repeated in albums and sorts them into year and month folders. Preview, ask for the destination and the time zone if they matter, then `--apply`. If it says a part is missing or can't be read, tell the user to download that part into the same folder and run the same command again: it only adds what's missing. Then go to step 6. For everything else:
 
 1. **Scan**: `python3 scripts/scan.py FOLDER`. Read "Issues found" and "Suggested next steps".
 2. **Ask only what changes the result**: the time zone if UTC sources are involved and the user may not be in the computer's zone; a date for files with no date anywhere; copy or move.

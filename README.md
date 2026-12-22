@@ -21,6 +21,9 @@ The Claude Code plugin, Claude.ai and ChatGPT steps are under [Install](#install
 ### How do I fix Google Takeout photo dates? What are the JSON files?
 Google Photos exports each photo with a separate JSON file (`IMG_1234.jpg.json` or `IMG_1234.jpg.supplemental-metadata.json`) that holds the date taken and the location, and many photos lose their date inside the file. Apple Photos, iCloud, Finder and Windows never read those JSON files, so after moving from Google Photos to iCloud or a hard drive everything shows the download date. `fix_dates.py` matches every photo and video to its JSON, including the truncated names (`.supplemental-me.json`), the moved duplicate numbers (`IMG_1234.jpg(1).json`), `-edited` copies and Live Photo videos, and writes the date (and GPS) into the file.
 
+### Do I have to unzip all the Google Takeout files first?
+No. `takeout.py` reads the `takeout-...-001.zip`, `-002.zip` files directly. Give it one and it finds the rest, matches every photo to its JSON even when they landed in different zips, writes the dates into new copies, keeps one copy of photos repeated in albums and sorts everything into year and month folders. The zips stay as they are. If a part is missing or didn't finish downloading, it tells you which one, and running it again adds only what was missing.
+
 ### Why do my WhatsApp photos have the wrong date?
 WhatsApp strips the date from photos it sends. The date is still in the file name (`IMG-20210305-WA0001.jpg`), and `fix_dates.py --from filename` writes it into the photo. It also reads phone, screenshot and Signal names like `PXL_20210305_123456789.jpg` and `Screenshot 2021-03-05 at 12.34.56.png`.
 
@@ -101,6 +104,7 @@ Copy the `skills/photo-date-fixer` folder into your agent's skills folder (for e
 Point to your folder and just ask, for example:
 
 - "I downloaded my Google Photos with Takeout and every photo says today's date. Fix it."
+- "I have eight takeout zips in Downloads. Turn them into folders by month with the right dates."
 - "Get my Google Photos export ready to import into iCloud."
 - "My WhatsApp photos are all dated the day I backed up my phone."
 - "My camera was still on Denver time in Italy. Move the dates forward 8 hours."
@@ -114,6 +118,7 @@ All in `skills/photo-date-fixer/scripts/`, Python 3.9+ standard library only, ea
 | Script | What it does |
 |---|---|
 | `scan.py` | Read every file's date and its source; list files with no date, conflicts, unset camera clocks and Takeout photos without JSON; suggest fixes. Changes nothing. |
+| `takeout.py` | Turn Google Takeout zips into dated folders without unzipping: all parts, dates and GPS from the JSON, album copies kept once |
 | `fix_dates.py` | Write the date taken from Takeout JSON or the file name (`--from`), shift it (`--shift`), set it (`--set`), or only fix file times (`--file-times-only`) |
 | `organize.py` | Copy or move into dated folders, optionally renaming by date taken; Live Photos and sidecars stay together |
 | `dupes.py` | Find byte-identical duplicates and move the extra copies aside; list near-duplicates |
@@ -128,7 +133,7 @@ Run the tests with `python3 -m unittest discover -s tests`. They build real JPEG
 ## FAQ
 
 **Does it change my original photos?**
-Only `fix_dates.py --apply` edits files, and only their date fields (plus GPS from Takeout when it adds a new EXIF block). The image is never re-encoded. Everything it changes is recorded in an undo journal, and `undo.py` puts the exact old bytes back. `organize.py` copies unless you ask it to move, and nothing ever deletes a file.
+Only `fix_dates.py --apply` edits files, and only their date fields (plus GPS from Takeout when it adds a new EXIF block). The image is never re-encoded. Everything it changes is recorded in an undo journal, and `undo.py` puts the exact old bytes back. `organize.py` copies unless you ask it to move, `takeout.py` only reads your zips, and nothing ever deletes a photo of yours.
 
 **Why do Takeout photos show the wrong time by a few hours?**
 Google stores the date taken in UTC. Photos store local time. The scripts convert with your computer's time zone, or the one you pass with `--tz America/Denver` (for example when the photos are from a trip).

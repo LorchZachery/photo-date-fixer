@@ -131,7 +131,7 @@ def main(argv):
         for dp, dn, fn in os.walk(path):
             if os.path.basename(dp) == ".photo-date-fixer":
                 found += [os.path.join(dp, f) for f in fn if f.startswith("undo-") and f.endswith(".jsonl")]
-        found.sort(key=lambda j: os.path.basename(j).split("-", 2)[-1])
+        found.sort(key=pk.journal_time)
         if a.json:
             pk.out_json({"journals": found})
             return 0

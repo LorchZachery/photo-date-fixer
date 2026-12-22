@@ -23,17 +23,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import photokit as pk  # noqa: E402
 
 
+NEEDS = {"start": (), "end": (), "patch": ("path", "offset", "old", "new"), "insert": ("path", "offset", "data"),
+         "times": ("path", "old_atime", "old_mtime"), "copy": ("src", "dst"), "move": ("src", "dst"), "mkdir": ("path",)}
+
+
 def load(path):
     ops = []
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         for i, line in enumerate(f, 1):
             line = line.strip()
             if not line:
                 continue
             try:
-                ops.append(json.loads(line))
+                op = json.loads(line)
             except ValueError:
-                ops.append({"op": "bad", "line": i})
+                op = None
+            if not isinstance(op, dict) or not all(k in op for k in NEEDS.get(op.get("op"), ("not a known op",))):
+                op = {"op": "bad", "line": i}
+            ops.append(op)
     return ops
 
 
@@ -143,12 +150,14 @@ def main(argv):
     if not os.path.isfile(path):
         raise pk.Fail(f"Not found: {path}")
     ops = [o for o in load(path) if o["op"] not in ("start", "end")]
+    if ops and all(o["op"] == "bad" for o in ops):
+        raise pk.Fail(f"{path} is not an undo journal. Pass a folder to list the journals in it.")
     results = []
     for op in reversed(ops):
         if a.apply:
             try:
                 why = reverse(op)
-            except OSError as ex:
+            except (OSError, ValueError, TypeError) as ex:
                 why = f"failed: {ex}"
         else:
             why = None
@@ -172,4 +181,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     pk.run(main)
